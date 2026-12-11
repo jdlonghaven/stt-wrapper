@@ -29,22 +29,48 @@ if (-not (Test-Path $venvPy)) {
     Write-Host ".venv already exists, reusing it"
 }
 
-# 3. Dependencies -------------------------------------------------------------
-Write-Host "Installing requirements (this downloads ~2 GB for the GPU profile) ..."
+# 3. Profile selection --------------------------------------------------------
+$answer = Read-Host "Do you have an NVIDIA GPU for the fast profile? [Y/n]"
+$hasGpu = -not ($answer -match '^[nN]')
+$profile = "gpu"
+if (-not $hasGpu) { $profile = "cpu" }
+$cfg = Join-Path $Root "config.ini"
+(Get-Content $cfg) -replace '^\s*profile\s*=.*$', "profile = $profile" |
+    Set-Content -Encoding ascii $cfg
+Write-Host "config.ini: profile = $profile"
+
+# 4. Dependencies -------------------------------------------------------------
+$reqPath = Join-Path $Root "requirements.txt"
+$tmpReq = $false
+if (-not $hasGpu) {
+    Write-Host "CPU-only install: skipping the NVIDIA CUDA wheels (~2 GB) ..." -ForegroundColor Yellow
+    $reqPath = Join-Path $env:TEMP "stt-wrapper-requirements.txt"
+    Get-Content (Join-Path $Root "requirements.txt") |
+        Where-Object { $_ -notmatch '^\s*nvidia-' } |
+        Set-Content -Encoding ascii $reqPath
+    $tmpReq = $true
+}
+if ($hasGpu) {
+    Write-Host "Installing requirements (this downloads ~2 GB for the GPU profile) ..."
+} else {
+    Write-Host "Installing requirements (a few hundred MB) ..."
+}
 & $venvPy -m pip install --upgrade pip
-& $venvPy -m pip install -r requirements.txt
-if ($LASTEXITCODE -ne 0) {
+& $venvPy -m pip install -r $reqPath
+$installFailed = $LASTEXITCODE -ne 0
+if ($tmpReq) { Remove-Item $reqPath -ErrorAction SilentlyContinue }
+if ($installFailed) {
     Write-Host "ERROR: pip install failed" -ForegroundColor Red
     exit 1
 }
 
-# 4. Point voice.ahk at the venv ---------------------------------------------
+# 5. Point voice.ahk at the venv ---------------------------------------------
 Write-Host ""
 Write-Host "Next step: open voice.ahk and set" -ForegroundColor Yellow
 Write-Host "    PYTHON_EXE := `"$venvPy`"" -ForegroundColor Yellow
 Write-Host "(or leave it as 'python' if you installed the requirements globally)."
 
-# 5. Optional startup shortcut ------------------------------------------------
+# 6. Optional startup shortcut ------------------------------------------------
 if (-not $NoStartup) {
     $answer = Read-Host "Add voice.ahk to Startup so it runs at login? [y/N]"
     if ($answer -match '^[yY]') {

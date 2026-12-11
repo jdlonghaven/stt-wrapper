@@ -27,8 +27,10 @@ silence or battery. Both are Whisper models, run locally by
 .\install.ps1
 ```
 
-The script creates a `.venv`, installs `requirements.txt`, and (optionally) drops a shortcut in
-your Startup folder so voice is ready at login.
+The script asks whether you have an NVIDIA GPU — answering no presets `profile = cpu` in
+`config.ini` and skips the ~2 GB of CUDA wheels — then creates a `.venv`, installs
+`requirements.txt`, and (optionally) drops a shortcut in your Startup folder so voice is ready
+at login.
 
 Then point the client at the venv: open `voice.ahk` and set
 
