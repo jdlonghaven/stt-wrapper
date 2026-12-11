@@ -1,8 +1,9 @@
 # stt-wrapper
 
 Hold-to-talk speech-to-text for Windows. Hold **Right Ctrl**, speak, release — your words are
-transcribed locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and pasted
-into whatever app has focus. No cloud, no API keys, no telemetry.
+transcribed locally with [faster-whisper](https://github.com/SYSTRAN/faster-whisper), running the
+**large-v3-turbo** model on your GPU by default, and pasted into whatever app has focus. No cloud,
+no API keys, no telemetry.
 
 - **Client:** a tiny [AutoHotkey v2](https://www.autohotkey.com/) script (`voice.ahk`)
 - **Server:** a local Python daemon (`stt_server.py`) that loads a Whisper model, records from
