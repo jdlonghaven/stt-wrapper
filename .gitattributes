@@ -5,3 +5,5 @@
 *.ini text
 *.md text
 *.txt text
+*.gif binary
+*.png binary

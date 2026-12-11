@@ -6,6 +6,8 @@ transcribed locally and pasted into whatever app has focus. Two profiles, swappe
 silence or battery. Both are Whisper models, run locally by
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) — no cloud, no API keys, no telemetry.
 
+![Hold-to-talk in action](sttdemo.gif)
+
 - **Client:** a tiny [AutoHotkey v2](https://www.autohotkey.com/) script (`voice.ahk`)
 - **Server:** a local Python daemon (`stt_server.py`) that loads a Whisper model, records from
   your microphone, and transcribes
