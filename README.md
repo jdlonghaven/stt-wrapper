@@ -29,8 +29,8 @@ silence or battery. Both are Whisper models, run locally by
 
 The script asks whether you have an NVIDIA GPU — answering no presets `profile = cpu` in
 `config.ini` and skips the ~2 GB of CUDA wheels — then creates a `.venv`, installs
-`requirements.txt`, and (optionally) drops a shortcut in your Startup folder so voice is ready
-at login.
+`requirements.txt`, lists the microphones it finds and lets you pick one (or keep the system
+default), and (optionally) drops a shortcut in your Startup folder so voice is ready at login.
 
 Then point the client at the venv: open `voice.ahk` and set
 
@@ -61,7 +61,7 @@ later); if that fails it falls back to typed input.
 | --- | --- | --- |
 | `[hotkey] key` | Hold-to-talk key (AHK key name) | `RControl` |
 | `[hotkey] passthrough` | Let the key reach other apps too | `true` |
-| `[audio] device` | Microphone device name (see Troubleshooting) | — |
+| `[audio] device` | Microphone device name, or `default` to follow the system default input (the installer lists your mics) | `default` |
 | `[model] profile` | `gpu` or `cpu` — active profile at startup | `gpu` |
 | `[model] idle_unload_min` | Minutes idle before the model unloads; `0` disables | `30` |
 | `[model:<profile>] size` | Model size, e.g. `large-v3-turbo`, `small.en` | per profile |
@@ -92,9 +92,10 @@ later); if that fails it falls back to typed input.
 
 - **"Could not launch python"** — `PYTHON_EXE` in `voice.ahk` doesn't point at a Python that
   has the requirements installed. Point it at `.venv\Scripts\python.exe`.
-- **Wrong / no microphone** — list device names in Python with
-  `python -c "import sounddevice as sd; print(sd.query_devices())"` and put the exact name in
-  `[audio] device`.
+- **Wrong / no microphone** — run `python list_mics.py` to see device names (`*` marks the
+  system default) and put the exact name in `[audio] device`; `default` follows whatever
+  Windows uses as its default input. If the mic fails to open, the daemon logs the full device
+  list to `stt_server.log`.
 - **`Library cublas64_12.dll is not found`** — you have CUDA 12.9+ wheels; re-run
   `pip install -r requirements.txt` (the 12.8 pin in `requirements.txt` avoids this).
 - **First use is slow** — the model downloads on first run; afterwards it's cached.

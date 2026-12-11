@@ -11,6 +11,30 @@ Set-Location $Root
 
 Write-Host "== stt-wrapper installer ==" -ForegroundColor Cyan
 
+# Helper: set one key inside one section of config.ini, leaving every other
+# line (including [model:gpu]/[model:cpu] "device = ..." lines) untouched.
+function Set-ConfigValue($path, $section, $key, $value) {
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.AddRange([string[]](Get-Content $path))
+    $headerIdx = -1
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^\s*\[(.+?)\]\s*$' -and $Matches[1] -eq $section) { $headerIdx = $i; break }
+    }
+    if ($headerIdx -lt 0) {
+        $lines.Add("[$section]")
+        $lines.Add("$key = $value")
+    } else {
+        $keyRx = "^\s*" + [regex]::Escape($key) + "\s*="
+        $found = $false
+        for ($i = $headerIdx + 1; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match '^\s*\[') { break }
+            if ($lines[$i] -match $keyRx) { $lines[$i] = "$key = $value"; $found = $true; break }
+        }
+        if (-not $found) { $lines.Insert($headerIdx + 1, "$key = $value") }
+    }
+    [System.IO.File]::WriteAllLines($path, $lines)
+}
+
 # 1. Python check -------------------------------------------------------------
 $py = Get-Command python -ErrorAction SilentlyContinue
 if (-not $py) {
@@ -35,8 +59,7 @@ $hasGpu = -not ($answer -match '^[nN]')
 $profile = "gpu"
 if (-not $hasGpu) { $profile = "cpu" }
 $cfg = Join-Path $Root "config.ini"
-(Get-Content $cfg) -replace '^\s*profile\s*=.*$', "profile = $profile" |
-    Set-Content -Encoding ascii $cfg
+Set-ConfigValue $cfg "model" "profile" $profile
 Write-Host "config.ini: profile = $profile"
 
 # 4. Dependencies -------------------------------------------------------------
@@ -64,13 +87,41 @@ if ($installFailed) {
     exit 1
 }
 
-# 5. Point voice.ahk at the venv ---------------------------------------------
+# 5. Microphone selection -----------------------------------------------------
+Write-Host ""
+$mics = @()
+$micListError = $false
+try {
+    $mics = @(& $venvPy (Join-Path $Root "list_mics.py") | Where-Object { $_.Trim() -ne "" })
+} catch {
+    $micListError = $true
+}
+if ($micListError) {
+    Write-Host "Could not list microphones - leaving [audio] device as shipped." -ForegroundColor Yellow
+} elseif ($mics.Count -gt 0) {
+    Write-Host "Input devices (* = system default):"
+    for ($i = 0; $i -lt $mics.Count; $i++) {
+        Write-Host ("  {0,2}. {1}" -f ($i + 1), $mics[$i].Trim())
+    }
+    $answer = Read-Host "Which microphone? [1-$($mics.Count), Enter = system default]"
+    if ($answer -match '^\d+$' -and [int]$answer -ge 1 -and [int]$answer -le $mics.Count) {
+        $micName = $mics[[int]$answer - 1].Trim() -replace '^\*\s*', ''
+    } else {
+        $micName = "default"
+    }
+    Set-ConfigValue $cfg "audio" "device" $micName
+    Write-Host "config.ini: device = $micName"
+} else {
+    Write-Host "No input devices detected - leaving [audio] device as shipped." -ForegroundColor Yellow
+}
+
+# 6. Point voice.ahk at the venv ---------------------------------------------
 Write-Host ""
 Write-Host "Next step: open voice.ahk and set" -ForegroundColor Yellow
 Write-Host "    PYTHON_EXE := `"$venvPy`"" -ForegroundColor Yellow
 Write-Host "(or leave it as 'python' if you installed the requirements globally)."
 
-# 6. Optional startup shortcut ------------------------------------------------
+# 7. Optional startup shortcut ------------------------------------------------
 if (-not $NoStartup) {
     $answer = Read-Host "Add voice.ahk to Startup so it runs at login? [y/N]"
     if ($answer -match '^[yY]') {

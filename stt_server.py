@@ -43,7 +43,7 @@ def log(msg):
 # ── Config (config.ini) ───────────────────────────────────────────────────────
 DEFAULTS = {
     "hotkey": {"key": "RControl", "passthrough": "true"},
-    "audio":  {"device": "HyperX Quadcast"},
+    "audio":  {"device": "default"},
     "model":  {"profile": "gpu", "idle_unload_min": "30"},
     "model:gpu": {"size": "large-v3-turbo", "language": "en", "beam_size": "1",
                   "device": "cuda", "compute_type": "int8_float16"},
@@ -450,6 +450,7 @@ def ensure_stream():
 
     stream_ok = False
     log(f"[AUDIO] Failed to open stream after retries: {last_err}")
+    log("[AUDIO] Available input devices:\n" + list_input_devices())
     return False
 
 # ── Recording control ─────────────────────────────────────────────────────────
@@ -553,7 +554,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path == "/start":
             if not request_stream():
-                self._send("[STT ERROR] microphone unavailable")
+                self._send("[STT ERROR] microphone unavailable - device list in stt_server.log")
             else:
                 ensure_model_async()  # reload after idle unload overlaps the dictation
                 start_recording()
