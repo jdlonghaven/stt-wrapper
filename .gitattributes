@@ -1,0 +1,7 @@
+* text=auto
+*.ahk text
+*.py text
+*.ps1 text
+*.ini text
+*.md text
+*.txt text
