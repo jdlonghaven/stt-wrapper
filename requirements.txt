@@ -1,0 +1,10 @@
+faster-whisper
+sounddevice
+soundfile
+numpy
+
+# CUDA runtime for CTranslate2 on Windows (GPU inference).
+# Keep the 12.8 pin: 12.9+ wheels delay-load cuda.dll, which GeForce drivers
+# do not ship without the CUDA Toolkit, causing faster-whisper to fail with
+# "Library cublas64_12.dll is not found or cannot be loaded" at first compute.
+nvidia-cublas-cu12==12.8.*

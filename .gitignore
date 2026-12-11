@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Runtime artifacts
+*.log
+*.tmp
+
+# Local tooling
+.opencode/
