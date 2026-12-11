@@ -30,7 +30,8 @@ silence or battery. Both are Whisper models, run locally by
 The script asks whether you have an NVIDIA GPU — answering no presets `profile = cpu` in
 `config.ini` and skips the ~2 GB of CUDA wheels — then creates a `.venv`, installs
 `requirements.txt`, lists the microphones it finds and lets you pick one (or keep the system
-default), and (optionally) drops a shortcut in your Startup folder so voice is ready at login.
+default), creates a **Hold to Talk** shortcut on your desktop, and (optionally) adds it to
+Startup so voice is ready at login.
 
 Then point the client at the venv: open `voice.ahk` and set
 
@@ -39,7 +40,8 @@ PYTHON_EXE := "C:\full\path\to\.venv\Scripts\python.exe"
 ```
 
 (or leave it as `python` if you installed the requirements into a global Python). Finally,
-double-click `voice.ahk` to run it. The first transcription downloads the model weights
+double-click the **Hold to Talk** desktop shortcut (or `voice.ahk` itself) to run it. The first
+transcription downloads the model weights
 (~1.6 GB for `large-v3-turbo`) and caches them under `%USERPROFILE%\.cache\huggingface`.
 
 ## Usage

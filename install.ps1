@@ -121,13 +121,27 @@ Write-Host "Next step: open voice.ahk and set" -ForegroundColor Yellow
 Write-Host "    PYTHON_EXE := `"$venvPy`"" -ForegroundColor Yellow
 Write-Host "(or leave it as 'python' if you installed the requirements globally)."
 
-# 7. Optional startup shortcut ------------------------------------------------
+# 7. Desktop shortcut + optional startup shortcut ------------------------------
+$desktop = [Environment]::GetFolderPath("Desktop")
+$ws = New-Object -ComObject WScript.Shell
+$lnk = Join-Path $desktop "Hold to Talk.lnk"
+$sc = $ws.CreateShortcut($lnk)
+$sc.TargetPath = Join-Path $Root "voice.ahk"
+$sc.WorkingDirectory = $Root
+$sc.Save()
+Write-Host "Desktop shortcut created: $lnk"
+
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if ($isAdmin) {
+    Write-Host "WARNING: running elevated - if this isn't your account, the shortcut" -ForegroundColor Yellow
+    Write-Host "landed on the wrong desktop. Move 'Hold to Talk.lnk' manually if needed." -ForegroundColor Yellow
+}
+
 if (-not $NoStartup) {
-    $answer = Read-Host "Add voice.ahk to Startup so it runs at login? [y/N]"
+    $answer = Read-Host "Also add voice.ahk to Startup so it runs at login? [y/N]"
     if ($answer -match '^[yY]') {
         $startup = [Environment]::GetFolderPath("Startup")
         $lnk = Join-Path $startup "voice.ahk.lnk"
-        $ws = New-Object -ComObject WScript.Shell
         $sc = $ws.CreateShortcut($lnk)
         $sc.TargetPath = Join-Path $Root "voice.ahk"
         $sc.WorkingDirectory = $Root
